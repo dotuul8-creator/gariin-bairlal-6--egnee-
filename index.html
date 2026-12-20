@@ -456,6 +456,7 @@ function loginHTML(){
    <label class="f">Нэр<input class="in" name="name" required maxlength="80" placeholder="Таны нэр" autocomplete="off"></label>
    <label class="f full">Нууц тоо (4 орон)<input class="in pin" name="pin" required inputmode="numeric" pattern="\\d{4}" maxlength="4" placeholder="••••" autocomplete="off"></label>
    </div><p class="err"></p><button class="btn lg" style="width:100%;justify-content:center">Нэвтрэх →</button>
+   <p style="margin-top:.7rem;text-align:center;font-weight:800;font-size:.85rem;color:${API?'var(--ok)':'var(--bad)'}">${API?'🟢 Багшийн самбартай холбогдсон':'🔴 Багшийн самбартай холбогдоогүй — багшийн өгсөн холбоосоор орно уу'}</p>
    <p class="mut" style="margin-top:.8rem;font-size:.85rem;text-align:center">Нууц тоогоо мартсан бол багшаасаа асуугаарай. Багш бол <a href="#teacher">энд дарна уу</a>.</p></form>`;
 }
 document.addEventListener('submit',async e=>{const f=e.target.closest('#loginF');if(!f)return;e.preventDefault();
