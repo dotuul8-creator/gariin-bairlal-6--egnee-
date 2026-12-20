@@ -242,6 +242,16 @@ legend{font-weight:800;margin-bottom:.5rem}
 .bin h4{margin:0 0 .5rem;font-size:.95rem;display:flex;align-items:center;gap:.4rem}
 .bin h4 i{width:.9rem;height:.9rem;border-radius:.25rem;background:var(--bc)}
 .bin .chips{background:none;justify-content:flex-start;min-height:3.2rem;padding:0}
+.tfq{border:2px solid var(--line);border-radius:1rem;padding:.8rem 1rem;margin-bottom:.7rem;background:#fff}
+.tfq.good{border-color:var(--ok);background:#effcf5}.tfq.bad{border-color:var(--bad);background:#fff3f4}
+.tfq p{font-weight:700}.tfb{display:flex;gap:.5rem;margin-top:.5rem}.tfb .opt{width:auto;flex:1;text-align:center}
+.kdots{display:flex;gap:.4rem;justify-content:center;margin-bottom:.8rem}.kdots i{width:.9rem;height:.9rem;border-radius:50%;background:var(--sec)}.kdots i.c{background:var(--pri)}.kdots i.g{background:var(--ok)}.kdots i.b{background:var(--bad)}
+.kq{font-size:1.2rem;font-weight:900;text-align:center;margin-bottom:1rem}
+.fins{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem}.fin{border:0;border-radius:1rem;padding:1.1rem;font-weight:900;font-size:1.05rem;background:var(--fc);cursor:pointer;box-shadow:0 5px 0 rgba(0,0,0,.15);color:#1c2550}.fin:active{transform:translateY(3px)}
+.ordl{list-style:none;padding:0;margin:1rem 0;display:grid;gap:.5rem}.ordl li{display:flex;gap:.7rem;align-items:center;border:2px dashed var(--line);border-radius:.9rem;padding:.6rem .9rem;font-weight:800;background:#fff}
+.ordl li[data-un]{cursor:pointer;border-style:solid;border-color:var(--pri)}.ordl li b{display:grid;place-items:center;width:1.8rem;height:1.8rem;border-radius:50%;background:var(--sec)}
+.ordl li.good{border-color:var(--ok);background:#effcf5}.ordl li.bad{border-color:var(--bad);background:#fff3f4}
+@media(max-width:700px){.steps{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
 /* me */
 .mehead{display:flex;flex-wrap:wrap;gap:1.5rem;align-items:center;padding:1.5rem}
 .bigring{--p:0;width:9rem;height:9rem;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--ok) calc(var(--p)*1%),var(--sec) 0);flex:none}
@@ -315,6 +325,7 @@ tr.hid td{opacity:.6}
     <a href="#lesson" data-v="lesson">📘 Хичээл</a>
     <a href="#practice" data-v="practice">⌨️ Дасгал</a>
     <a href="#assessment" data-v="assessment">📝 Үнэлгээ</a>
+    <a href="#extra" data-v="extra">📚 Нэмэлт материал</a>
     <a href="#me" data-v="me">🏅 Миний ахиц</a>
     <a href="#teacher" data-v="teacher">📊 Багш</a>
   </nav>
@@ -329,6 +340,7 @@ tr.hid td{opacity:.6}
 <section class="view wrap" id="v-practice" style="max-width:64rem"></section>
 <section class="view wrap" id="v-assessment" style="max-width:56rem"></section>
 <section class="view wrap" id="v-me" style="max-width:60rem"></section>
+<section class="view wrap" id="v-extra" style="max-width:56rem"></section>
 <section class="view wrap" id="v-teacher">
   <div id="tGate" class="card" style="max-width:28rem;margin:2rem auto;padding:1.5rem">
     <form id="tForm">
@@ -479,7 +491,7 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-act="logout"]')
 function needLogin(el,v){if(S.me)return false;S.pending='#'+v;el.innerHTML=`<div style="max-width:34rem;margin:1rem auto">${loginHTML()}</div>`;return true}
 
 /* ================= чиглүүлэлт ================= */
-const VIEWS=['home','lesson','practice','assessment','me','teacher'];
+const VIEWS=['home','lesson','practice','assessment','extra','me','teacher'];
 let cleanup=[];
 function route(){
   cleanup.forEach(f=>f());cleanup=[];
@@ -487,7 +499,7 @@ function route(){
   if(S.view==='practice'&&v!=='practice'&&G&&G.typed&&!G.res)sync();
   S.view=v;$$('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));
   $$('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));
-  ({home:renderHome,lesson:renderLesson,practice:renderPractice,assessment:renderAssess,me:renderMe,teacher:renderTeacher})[v]();
+  ({home:renderHome,lesson:renderLesson,practice:renderPractice,assessment:renderAssess,me:renderMe,extra:renderExtra,teacher:renderTeacher})[v]();
 }
 addEventListener('hashchange',()=>{route();scrollTo(0,0)});
 
@@ -795,58 +807,121 @@ function finish(){
   paint();
 }
 
-/* ================= үнэлгээ ================= */
-const ASTEPS=['Тохируулга','Тест','Бичих','Түвшин','Тэмдэглэл'];
+/* ================= үнэлгээ (олон төрлийн интерактив даалгавар) ================= */
+const ASTEPS=['Тохируулга','Үнэн/Худал','Тест','Товчлуур олох','Дараалал','Хурдны сорил','Дүгнэлт'];
+const TF=[
+ ['‘с’ болон ‘м’ үсгийг зүүн гарын долоовор хуруугаар бичнэ.',true],
+ ['‘ь’ үсгийг баруун гарын чигчий хуруугаар бичнэ.',false],
+ ['Доод эгнээний үсэг бичсний дараа хуруугаа үндсэн байрлалд буцаана.',true],
+ ['Хурдан бичихийн тулд гар луугаа байнга харах хэрэгтэй.',false],
+ ['Дунд хуруу нь хамгийн урт хуруу тул хүрэхэд хэцүү ‘ё’, ‘ь’ товчлуурыг хариуцдаг.',true]];
+const KT=[
+ {t:'key',q:'Зүүн гарын дунд хуруугаар бичих доод эгнээний үсгийг дар',a:'ё'},
+ {t:'key',q:'Баруун гарын дунд хуруугаар бичих доод эгнээний үсгийг дар',a:'ь'},
+ {t:'key',q:'Баруун гарын долоовор хуруугаар бичих, ‘т’-ийн хажууд байгаа доод эгнээний үсгийг дар',a:'и'},
+ {t:'fin',q:'‘м’ үсгийг аль хуруугаар бичих вэ? Өнгийг нь сонго',a:'index'},
+ {t:'fin',q:'‘ё’ үсгийг аль хуруугаар бичих вэ? Өнгийг нь сонго',a:'middle'},
+ {t:'fin',q:'‘в’ үсгийг аль хуруугаар бичих вэ? Өнгийг нь сонго',a:'ring'}];
+const ORD=['Хөнгөн хүрэх','Нүд дэлгэцэд','Алдааг алгасах','Бодож бичих'];
+const SPEED='сайн мэдээ тос мод ёс толь сургууль мөнгө ';
+const SPEEDT=SPEED.trim();
 let A=null;
+function newA(){return{step:0,place:{},chk:false,selC:null,tf:TF.map(()=>null),ans:QUIZ.map(()=>null),checked:false,kt:KT.map(()=>null),ki:0,ord:[],ordChk:false,ordShuf:[...ORD].sort(()=>Math.random()-.5),sp:{typed:'',t0:0,end:0,res:null},level:null,r:{best:'',hard:'',next:''}}}
+function aScores(){
+  const match=TODAY.filter(c=>BINS.find(b=>b[0]===A.place[c])?.[3].includes(c)).length;
+  const tf=A.tf.filter((v,i)=>v===TF[i][1]).length;
+  const quiz=A.ans.filter((a,i)=>a===QUIZ[i].a).length;
+  const key=A.kt.filter((v,i)=>v===KT[i].a).length;
+  const ord=A.ordChk?A.ord.filter((v,i)=>v===ORD[i]).length:0;
+  const sp=A.sp.res;const spPts=sp?Math.round(sp.acc/100*Math.min(1,sp.wpm/15)*5):0;
+  const pts=match+tf+quiz+key+ord+spPts,max=6+TF.length+QUIZ.length+KT.length+ORD.length+5;
+  return{match,tf,quiz,key,ord,spPts,pts,max}}
 function renderAssess(){
   const el=$('#v-assessment');
   if(needLogin(el,'assessment'))return;
-  if(A&&A.sent){el.innerHTML=`<div class="card" style="overflow:hidden;text-align:center"><img src="img/finish.jpg" alt="Баярлалаа! Та нар өнөөдөр үнэхээр мундаг байлаа!" style="width:100%;display:block"><div style="padding:1.5rem"><h1 style="font-size:1.8rem">Баярлалаа, ${esc(S.me.name)}! 🎉</h1><p style="margin-top:.5rem;font-size:1.1rem">Та нар өнөөдөр үнэхээр мундаг байлаа! Харахгүйгээр бичиж сурах аялал цааш үргэлжилнэ.</p><p class="score" style="margin-top:1rem">Тохируулга: ${A.match}/6 · Тест: ${A.score}/${QUIZ.length}</p><p class="note">👋 Булчингийн ой санамжаа үргэлжлүүлэн хөгжүүлээрэй. Дараагийн хичээл дээр уулзацгаая!</p>${extraHTML()}<div style="display:flex;gap:.5rem;justify-content:center;margin-top:1rem;flex-wrap:wrap"><a class="btn" href="#me">🏅 Миний ахиц</a><a class="btn out" href="#home">Нүүр</a></div></div></div>`;return}
-  if(!A)A={step:0,place:{},chk:false,selC:null,ans:QUIZ.map(()=>null),checked:false,level:null,r:{best:'',hard:'',next:''}};
+  if(A&&A.sent){el.innerHTML=`<div class="card" style="overflow:hidden;text-align:center"><img src="img/finish.jpg" alt="Баярлалаа! Та нар өнөөдөр үнэхээр мундаг байлаа!" style="width:100%;display:block"><div style="padding:1.5rem"><h1 style="font-size:1.8rem">Баярлалаа, ${esc(S.me.name)}! 🎉</h1><p style="margin-top:.5rem;font-size:1.1rem">Та нар өнөөдөр үнэхээр мундаг байлаа! Харахгүйгээр бичиж сурах аялал цааш үргэлжилнэ.</p><p class="score" style="margin-top:1rem">Нийт оноо: ${A.pts} / ${A.max}</p><p class="note">👋 Булчингийн ой санамжаа үргэлжлүүлэн хөгжүүлээрэй. Дараагийн хичээл дээр уулзацгаая!</p><div style="display:flex;gap:.5rem;justify-content:center;margin-top:1rem;flex-wrap:wrap"><a class="btn okb" href="#extra">📚 Нэмэлт материал →</a><a class="btn" href="#me">🏅 Миний ахиц</a></div></div></div>`;return}
+  if(!A)A=newA();
   setWhere('assess:'+A.step);
-  const score=A.ans.filter((a,i)=>a===QUIZ[i].a).length;
-  const match=TODAY.filter(c=>BINS.find(b=>b[0]===A.place[c])?.[3].includes(c)).length;
-  let h='';
+  const sc=aScores();let h='';const ok=(a,b)=>a===b;
+  const head=(i,t,d)=>`<p style="font-weight:900;font-size:1.12rem">${i} ${t}</p><p class="mut" style="margin:.3rem 0 1rem">${d}</p>`;
   if(A.step===0){
     const pool=TODAY.filter(c=>!A.place[c]);
     const ch=c=>{let cl='';if(A.chk)cl=BINS.find(b=>b[0]===A.place[c])?.[3].includes(c)?'good':'bad';return `<button class="lch ${A.selC===c?'sel':''} ${cl}" draggable="${!A.chk}" data-c="${c}">${c}</button>`};
-    h=`<p style="font-weight:900;font-size:1.1rem">🧩 Үсгийг зөв хуруунд нь чирж аваачаарай</p><p class="mut" style="margin:.3rem 0 .8rem">Утсан дээр: үсэг дээр дараад, дараа нь хайрцаг дээр дарна.</p>
-     <div class="chips" data-bin="">${pool.map(ch).join('')||'<span class="mut" style="align-self:center">Бүх үсэг байрлалаа ✓</span>'}</div>
+    h=head('🧩','Үсгийг зөв хуруунд нь чирж аваачаарай','Утсан дээр: үсэг дээр дараад, дараа нь хайрцаг дээр дарна.')+`<div class="chips" data-bin="">${pool.map(ch).join('')||'<span class="mut" style="align-self:center">Бүх үсэг байрлалаа ✓</span>'}</div>
      <div class="bins">${BINS.map(([id,t,c])=>`<div class="bin" data-bin="${id}" style="--bc:${c}"><h4><i></i>${t}</h4><div class="chips">${TODAY.filter(x=>A.place[x]===id).map(ch).join('')}</div></div>`).join('')}</div>
-     ${A.chk?`<p class="score" style="margin-top:1rem">Тохируулга: ${match} / 6 ${match===6?'🎉':''}</p>`:`<button class="btn yel" style="width:100%;justify-content:center;margin-top:1rem" id="mChk" ${pool.length?'disabled':''}>Шалгах</button>`}`;
+     ${A.chk?`<p class="score" style="margin-top:1rem">Тохируулга: ${sc.match} / 6 ${sc.match===6?'🎉':''}</p>`:`<button class="btn yel" style="width:100%;justify-content:center;margin-top:1rem" id="mChk" ${pool.length?'disabled':''}>Шалгах</button>`}`;
   }
-  if(A.step===1)h=QUIZ.map((q,i)=>`<fieldset><legend>${i+1}. ${esc(q.q)}</legend><div class="g2" style="gap:.5rem">${q.o.map((o,j)=>{let c=A.ans[i]===j?'sel':'';if(A.checked){if(j===q.a)c='good';else if(A.ans[i]===j)c='bad'}return `<button class="opt ${c}" data-q="${i}" data-j="${j}" ${A.checked?'disabled':''}>${esc(o)}</button>`}).join('')}</div></fieldset>`).join('')
-    +(A.checked?`<p class="score">Таны оноо: ${score} / ${QUIZ.length}</p>`:`<button class="btn yel" style="width:100%;justify-content:center" id="aChk" ${A.ans.some(a=>a===null)?'disabled':''}>Хариугаа шалгах</button>`);
-  if(A.step===2)h=`<p style="font-weight:900;font-size:1.1rem">⌨️ Бичих ур чадвар</p><p class="mut" style="margin:.3rem 0 1rem">Дасгал ажлын таны шилдэг үр дүн:</p><div class="chk">${EX.map(e=>{const r=S.me.ex?.[e.id];return `<div class="${r?.done?'dn':''}">${r?.done?'✅':'⬜'} ${esc(e.title)}<b>${r?.done?`${r.best.wpm} үг/мин · ${r.best.acc}%`:'хийгээгүй'}</b></div>`}).join('')}</div>${EX.every(e=>S.me.ex?.[e.id]?.done)?'':'<p class="note">Дуусгаагүй дасгал байна. <a href="#practice">Дасгал руу очих</a> эсвэл үргэлжлүүлж болно.</p>'}`;
-  if(A.step===3)h=`<p style="font-weight:900;margin-bottom:.75rem">Миний ур чадвар аль түвшинд байна вэ?</p><div class="g2" style="gap:.75rem">${LEVELS.map(l=>`<button class="lvl ${A.level===l.n?'sel':''}" data-l="${l.n}"><b>${l.name} · ${l.label}</b><span class="mut">${l.desc}</span></button>`).join('')}</div>`;
-  if(A.step===4)h=REFL.map(([k,q])=>`<label class="f" style="margin-bottom:1rem">${q}<textarea class="in" id="r_${k}" rows="2" maxlength="1000">${esc(A.r[k])}</textarea></label>`).join('');
-  const can=[A.chk,A.checked,true,A.level!==null,true][A.step];
-  el.innerHTML=`<h1 style="font-size:1.9rem">Суралцагчийн үнэлгээ 📝</h1><p class="mut">${esc(S.me.name)} · ${esc(S.me.school)} · ${esc(S.me.cls)} анги</p>
-   <ol class="steps">${ASTEPS.map((t,i)=>`<li class="${i===A.step?'on':i<A.step?'ok':''}">${i+1}. ${t}</li>`).join('')}</ol>
+  if(A.step===1)h=head('✅','Үнэн үү, худал уу?','Өгүүлбэр бүрийг уншаад товч дар. Хариу шууд гарна.')+TF.map(([q,a],i)=>{const v=A.tf[i];return `<div class="tfq ${v===null?'':v===a?'good':'bad'}"><p>${i+1}. ${esc(q)}</p><div class="tfb"><button class="opt ${v===true?(a?'good':'bad'):''}" data-tf="${i}" data-v="1" ${v!==null?'disabled':''}>👍 Үнэн</button><button class="opt ${v===false?(!a?'good':'bad'):''}" data-tf="${i}" data-v="0" ${v!==null?'disabled':''}>👎 Худал</button></div>${v!==null&&v!==a?`<small>Зөв хариу: <b>${a?'Үнэн':'Худал'}</b></small>`:''}</div>`}).join('')+(A.tf.every(v=>v!==null)?`<p class="score">Үнэн/Худал: ${sc.tf} / ${TF.length}</p>`:'');
+  if(A.step===2)h=head('📝','Сонгох тест','Зөв хариултыг сонгоод «Шалгах» дар.')+QUIZ.map((q,i)=>`<fieldset><legend>${i+1}. ${esc(q.q)}</legend><div class="g2" style="gap:.5rem">${q.o.map((o,j)=>{let c=A.ans[i]===j?'sel':'';if(A.checked){if(j===q.a)c='good';else if(A.ans[i]===j)c='bad'}return `<button class="opt ${c}" data-q="${i}" data-j="${j}" ${A.checked?'disabled':''}>${esc(o)}</button>`}).join('')}</div></fieldset>`).join('')
+    +(A.checked?`<p class="score">Тест: ${sc.quiz} / ${QUIZ.length}</p>`:`<button class="btn yel" style="width:100%;justify-content:center" id="aChk" ${A.ans.some(a=>a===null)?'disabled':''}>Хариугаа шалгах</button>`);
+  if(A.step===3){const i=A.ki,k=KT[i];
+    h=head('⌨️','Товчлуур ба хуруу олох','Асуулт бүрт гар дээрх товчлуурыг дарах эсвэл хурууны өнгийг сонгоно.')+`<div class="kdots">${KT.map((x,j)=>`<i class="${A.kt[j]===null?(j===i?'c':''):A.kt[j]===x.a?'g':'b'}"></i>`).join('')}</div>`;
+    if(i<KT.length){h+=`<p class="kq">${i+1}/${KT.length}. ${esc(k.q)}</p>`+(k.t==='key'?`<div id="ktKb">${kbHTML()}</div>`:`<div class="fins">${['index','middle','ring','pinky'].map(f=>`<button class="fin" data-f="${f}" style="--fc:${FCOL[f]}">${FNAME[f]}</button>`).join('')}</div>`)}
+    else h+=`<p class="score">Товчлуур олох: ${sc.key} / ${KT.length} ${sc.key===KT.length?'🎯':''}</p><button class="btn out sm" id="ktRe" style="margin-top:.6rem">↺ Дахин оролдох</button>`;
+  }
+  if(A.step===4){
+    const left=A.ordShuf.filter(x=>!A.ord.includes(x));
+    h=head('🔢','Хурдан бичих 4 нууц дүрмийг дарааллаар нь байрлуул','Дүрмүүдийг 1-ээс 4 хүртэл зөв дарааллаар нь дарна. Буруу дарсан бол доорх мөрөөс дарж буцаана.')+
+    `<div class="chips" style="justify-content:flex-start">${left.map(x=>`<button class="opt" style="width:auto" data-ord="${esc(x)}">${esc(x)}</button>`).join('')||'<span class="mut">Бүгдийг байрлууллаа</span>'}</div>
+    <ol class="ordl">${ORD.map((_,i)=>{const v=A.ord[i];const c=A.ordChk&&v?(v===ORD[i]?'good':'bad'):'';return `<li class="${c}" ${v&&!A.ordChk?`data-un="${i}"`:''}><b>${i+1}</b>${v?esc(v):'<span class="mut">…</span>'}${A.ordChk&&v!==ORD[i]?` <small>→ ${esc(ORD[i])}</small>`:''}</li>`}).join('')}</ol>
+    ${A.ordChk?`<p class="score">Дараалал: ${sc.ord} / 4</p>`:`<button class="btn yel" style="width:100%;justify-content:center" id="ordChk" ${A.ord.length<4?'disabled':''}>Шалгах</button>`}`;
+  }
+  if(A.step===5){const sp=A.sp;
+    h=head('⚡','Хурдны сорил','Доорх мөрийг аль болох хурдан, алдаагүй бичээрэй. Гар руугаа биш, дэлгэц рүү хараарай!')+
+    `<div class="stats" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div class="stat"><b id="spW">${sp.res?sp.res.wpm:0}</b><span>үг/мин</span></div><div class="stat"><b id="spA">${sp.res?sp.res.acc:100}%</b><span>Нарийвчлал</span></div><div class="stat"><b id="spT">${sp.res?Math.round((sp.end-sp.t0)/1000)+'с':'0с'}</b><span>Хугацаа</span></div></div>
+    <div class="tbox" id="spBox"><div id="spTx"></div><textarea id="spIn" aria-label="Энд бичнэ үү" autocapitalize="off" autocorrect="off" spellcheck="false" ${sp.res?'disabled':''}></textarea></div>
+    ${sp.res?`<p class="score" style="margin-top:1rem">Хурдны сорил: ${sc.spPts} / 5 оноо</p><button class="btn out sm" id="spRe" style="margin-top:.6rem">↺ Дахин бичих</button>`:'<p class="nextl">Текст дээр дарж бичиж эхлээрэй</p>'}`;
+  }
+  if(A.step===6)h=head('🌟','Дүгнэлт','Өөрийн түвшингээ сонгоод, эргэцүүлэл бичээрэй.')+`<div class="g2" style="gap:.75rem">${LEVELS.map(l=>`<button class="lvl ${A.level===l.n?'sel':''}" data-l="${l.n}"><b>${l.name} · ${l.label}</b><span class="mut">${l.desc}</span></button>`).join('')}</div><div style="margin-top:1.2rem">`+REFL.map(([k,q])=>`<label class="f" style="margin-bottom:1rem">${q}<textarea class="in" id="r_${k}" rows="2" maxlength="1000">${esc(A.r[k])}</textarea></label>`).join('')+`</div><p class="score">Одоогийн нийт оноо: ${sc.pts} / ${sc.max}</p>`;
+  const can=[A.chk,A.tf.every(v=>v!==null),A.checked,A.ki>=KT.length,A.ordChk,!!A.sp.res,A.level!==null][A.step];
+  el.innerHTML=`<h1 style="font-size:1.9rem">Суралцагчийн үнэлгээ 📝</h1><p class="mut">${esc(S.me.name)} · ${esc(S.me.school)} · ${esc(S.me.cls)} анги · <b>Оноо: ${sc.pts}/${sc.max}</b></p>
+   <ol class="steps" style="grid-template-columns:repeat(${ASTEPS.length},minmax(0,1fr))">${ASTEPS.map((t,i)=>`<li class="${i===A.step?'on':i<A.step?'ok':''}">${i+1}. ${t}</li>`).join('')}</ol>
    <div class="card abody">${h}</div>
-   <div style="margin-top:1rem;display:flex;justify-content:space-between"><button class="btn out" id="aBk" ${A.step===0?'disabled':''}>← Буцах</button>${A.step<4?`<button class="btn" id="aNx" ${can?'':'disabled'}>Үргэлжлүүлэх →</button>`:`<button class="btn okb" id="aSend">Багшид илгээх ✓</button>`}</div>`;
-  $('#aBk').onclick=()=>{A.step--;renderAssess()};
-  if($('#aNx'))$('#aNx').onclick=()=>{A.step++;renderAssess();scrollTo(0,0)};
+   <div style="margin-top:1rem;display:flex;justify-content:space-between"><button class="btn out" id="aBk" ${A.step===0?'disabled':''}>← Буцах</button>${A.step<ASTEPS.length-1?`<button class="btn" id="aNx" ${can?'':'disabled'}>Үргэлжлүүлэх →</button>`:`<button class="btn okb" id="aSend" ${can?'':'disabled'}>Багшид илгээх ✓</button>`}</div>`;
+  const re=()=>renderAssess();
+  $('#aBk').onclick=()=>{A.step--;re()};
+  if($('#aNx'))$('#aNx').onclick=()=>{A.step++;re();scrollTo(0,0)};
   if(A.step===0&&!A.chk){
-    el.querySelectorAll('.lch').forEach(b=>{b.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',b.dataset.c)});b.onclick=e=>{e.stopPropagation();A.selC=A.selC===b.dataset.c?null:b.dataset.c;renderAssess()}});
+    el.querySelectorAll('.lch').forEach(b=>{b.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',b.dataset.c)});b.onclick=e=>{e.stopPropagation();A.selC=A.selC===b.dataset.c?null:b.dataset.c;re()}});
     el.querySelectorAll('[data-bin]').forEach(z=>{z.addEventListener('dragover',e=>{e.preventDefault();z.classList.add('over')});z.addEventListener('dragleave',()=>z.classList.remove('over'));
-      z.addEventListener('drop',e=>{e.preventDefault();const c=e.dataTransfer.getData('text/plain');if(TODAY.includes(c)){if(z.dataset.bin)A.place[c]=z.dataset.bin;else delete A.place[c];renderAssess()}});
-      z.onclick=()=>{if(!A.selC)return;if(z.dataset.bin)A.place[A.selC]=z.dataset.bin;else delete A.place[A.selC];A.selC=null;renderAssess()}});
-    if($('#mChk'))$('#mChk').onclick=()=>{A.chk=true;A.match=TODAY.filter(c=>BINS.find(b=>b[0]===A.place[c])[3].includes(c)).length;if(A.match===6)confetti();renderAssess()};
+      z.addEventListener('drop',e=>{e.preventDefault();const c=e.dataTransfer.getData('text/plain');if(TODAY.includes(c)){if(z.dataset.bin)A.place[c]=z.dataset.bin;else delete A.place[c];re()}});
+      z.onclick=()=>{if(!A.selC)return;if(z.dataset.bin)A.place[A.selC]=z.dataset.bin;else delete A.place[A.selC];A.selC=null;re()}});
+    if($('#mChk'))$('#mChk').onclick=()=>{A.chk=true;if(aScores().match===6)confetti();re()};
   }
-  $$('#v-assessment .opt').forEach(b=>b.onclick=()=>{A.ans[+b.dataset.q]=+b.dataset.j;renderAssess()});
-  if($('#aChk'))$('#aChk').onclick=()=>{A.checked=true;renderAssess()};
-  $$('#v-assessment .lvl').forEach(b=>b.onclick=()=>{A.level=+b.dataset.l;renderAssess()});
+  el.querySelectorAll('[data-tf]').forEach(b=>b.onclick=()=>{const i=+b.dataset.tf;A.tf[i]=b.dataset.v==='1';toast(A.tf[i]===TF[i][1]?'✓ Зөв!':'✗ Буруу');re()});
+  el.querySelectorAll('.opt[data-q]').forEach(b=>b.onclick=()=>{A.ans[+b.dataset.q]=+b.dataset.j;re()});
+  if($('#aChk'))$('#aChk').onclick=()=>{A.checked=true;re()};
+  if(A.step===3){
+    const ans=v=>{const k=KT[A.ki];A.kt[A.ki]=v;const g=v===k.a;toast(g?'✓ Зөв!':`✗ Зөв хариу: ${k.t==='key'?'«'+k.a+'»':FNAME[k.a]}`);A.ki++;setTimeout(re,g?250:700)};
+    el.querySelectorAll('#ktKb .k').forEach(k=>{k.classList.add('tap');k.onclick=()=>{k.classList.add('on');ans(k.dataset.k)}});
+    el.querySelectorAll('.fin').forEach(b=>b.onclick=()=>ans(b.dataset.f));
+    if($('#ktRe'))$('#ktRe').onclick=()=>{A.kt=KT.map(()=>null);A.ki=0;re()};
+  }
+  if(A.step===4){
+    el.querySelectorAll('[data-ord]').forEach(b=>b.onclick=()=>{A.ord.push(b.dataset.ord);re()});
+    el.querySelectorAll('[data-un]').forEach(li=>li.onclick=()=>{A.ord.splice(+li.dataset.un,1);re()});
+    if($('#ordChk'))$('#ordChk').onclick=()=>{A.ordChk=true;if(aScores().ord===4)confetti();re()};
+  }
+  if(A.step===5){const sp=A.sp;
+    const pnt=()=>{$('#spTx').innerHTML=[...SPEEDT].map((c,i)=>`<span class="${i<sp.typed.length?(sp.typed[i]===c?'g':'b'):'r'} ${i===sp.typed.length&&!sp.res?'c':''}">${c===' '?' ':esc(c)}</span>`).join('');
+      if(sp.t0&&!sp.res){const s=calc(SPEEDT,sp.typed,Math.max(Date.now()-sp.t0,1));$('#spW').textContent=s.wpm;$('#spA').textContent=(sp.typed.length?s.acc:100)+'%';$('#spT').textContent=Math.round((Date.now()-sp.t0)/1000)+'с'}};
+    pnt();const ta=$('#spIn');$('#spBox').onclick=()=>ta.focus();
+    ta.addEventListener('keydown',e=>{if(e.key==='Enter')e.preventDefault()});
+    ta.addEventListener('input',()=>{if(sp.res)return;const v=ta.value.replace(/\n/g,'').slice(0,SPEEDT.length);if(!sp.t0){sp.t0=Date.now();const iv=setInterval(()=>{if(sp.res||S.view!=='assessment'||A.step!==5){clearInterval(iv);return}pnt()},500)}
+      sp.typed=v;ta.value=v;if(v.length===SPEEDT.length){sp.end=Date.now();sp.res=calc(SPEEDT,v,sp.end-sp.t0);confetti();re()}else pnt()});
+    if($('#spRe'))$('#spRe').onclick=()=>{A.sp={typed:'',t0:0,end:0,res:null};re();$('#spIn').focus()};
+  }
+  el.querySelectorAll('.lvl').forEach(b=>b.onclick=()=>{A.level=+b.dataset.l;re()});
   REFL.forEach(([k])=>{const t=$('#r_'+k);if(t)t.oninput=()=>A.r[k]=t.value});
   if($('#aSend'))$('#aSend').onclick=async()=>{
-    $('#aSend').disabled=true;$('#aSend').textContent='Илгээж байна…';
-    S.me.asm={match,score,total:QUIZ.length,level:A.level,best:A.r.best.slice(0,1000),hard:A.r.hard.slice(0,1000),next:A.r.next.slice(0,1000),at:Date.now()};
-    S.me.cur={where:'fin',at:Date.now()};logEv(`Үнэлгээ илгээсэн (тохируулга ${match}/6, тест ${score}/${QUIZ.length})`);
-    await sync();A={sent:true,score,match};confetti();renderAssess()};
+    $('#aSend').disabled=true;$('#aSend').textContent='Илгээж байна…';const s=aScores();
+    S.me.asm={match:s.match,score:s.quiz,total:QUIZ.length,tf:s.tf,key:s.key,ord:s.ord,speed:A.sp.res,spPts:s.spPts,pts:s.pts,max:s.max,level:A.level,best:A.r.best.slice(0,1000),hard:A.r.hard.slice(0,1000),next:A.r.next.slice(0,1000),at:Date.now()};
+    S.me.cur={where:'fin',at:Date.now()};logEv(`Үнэлгээ илгээсэн (нийт ${s.pts}/${s.max})`);
+    await sync();A={sent:true,pts:s.pts,max:s.max};confetti();renderAssess()};
 }
-
 const EXTRA=[['blesson','https://blesson.mn/Computer/','⌨️','Blesson · Компьютер','Хурууны байрлалаар бичих дасгалыг үргэлжлүүлэн хийх'],['shivey','https://shivey.mn/stories','📖','Shivey · Өгүүллэг','Өгүүллэг бичиж хурдаа ахиулах']];
-function extraHTML(){return `<div style="text-align:left;margin-top:1.2rem"><h2 style="font-size:1.3rem;margin-bottom:.7rem">🚀 Нэмэлт даалгавар</h2><div class="g2">${EXTRA.map(([id,u,ic,t,d])=>`<a class="card tile" href="${u}" target="_blank" rel="noopener" data-extra="${id}" style="padding:1.1rem"><div class="ic" style="background:#eef0ff;width:2.8rem;height:2.8rem;margin-bottom:.5rem">${ic}</div><h3 style="font-size:1.1rem">${t} ↗</h3><p class="mut" style="font-size:.9rem">${d}</p>${S.me?.extra?.[id]?'<p style="color:var(--ok);font-weight:800;font-size:.85rem;margin-top:.3rem">✓ Нээсэн</p>':''}</a>`).join('')}</div></div>`}
+function extraHTML(){return `<div style="text-align:left;margin-top:1.2rem"><h2 style="font-size:1.3rem;margin-bottom:.7rem">📚 Нэмэлт материал</h2><div class="g2">${EXTRA.map(([id,u,ic,t,d])=>`<a class="card tile" href="${u}" target="_blank" rel="noopener" data-extra="${id}" style="padding:1.1rem"><div class="ic" style="background:#eef0ff;width:2.8rem;height:2.8rem;margin-bottom:.5rem">${ic}</div><h3 style="font-size:1.1rem">${t} ↗</h3><p class="mut" style="font-size:.9rem">${d}</p>${S.me?.extra?.[id]?'<p style="color:var(--ok);font-weight:800;font-size:.85rem;margin-top:.3rem">✓ Нээсэн</p>':''}</a>`).join('')}</div></div>`}
+function renderExtra(){$('#v-extra').innerHTML=`<h1 style="font-size:1.9rem">📚 Нэмэлт материал</h1><p class="mut" style="margin-top:.3rem">Үнэлгээгээ өгсний дараа эдгээр сайт дээр үргэлжлүүлэн дадлага хийгээрэй. Холбоос шинэ цонхонд нээгдэнэ.</p>`+extraHTML().replace(/<h2[^>]*>.*?<\/h2>/,'')+`<p class="note">💡 Өдөрт 10 минут дадлага хийхэд л хуруунууд чинь гайхалтай хурдан болно. Гарын зөв байрлалаа битгий мартаарай!</p>`}
 document.addEventListener('click',e=>{const a=e.target.closest('[data-extra]');if(!a||!S.me)return;S.me.extra=S.me.extra||{};if(!S.me.extra[a.dataset.extra]){S.me.extra[a.dataset.extra]=Date.now();logEv('Нэмэлт даалгавар нээсэн: '+a.querySelector('h3').textContent.replace(' ↗',''));sync()}});
 
 /* ================= миний ахиц ================= */
@@ -861,7 +936,7 @@ function renderMe(){
    ${m.asm?extraHTML():''}<h2 style="font-size:1.3rem;margin:1.5rem 0 .7rem">🏅 Миний тэмдгүүд</h2><div class="badges">${B.map(([i,t,g])=>`<div class="badge ${g?'got':''}"><span>${i}</span>${t}</div>`).join('')}</div>
    <div class="g2" style="margin-top:1.5rem"><div class="card" style="padding:1.2rem"><h3 style="margin-bottom:.7rem">📘 Хичээлийн хэсгүүд</h3><div class="chk">${PARTS.map((x,i)=>`<div class="${m.lesson?.[x.id]?'dn':''}">${m.lesson?.[x.id]?'✅':'⬜'} ${x.ic} ${esc(x.t)}</div>`).join('')}</div></div>
    <div class="card" style="padding:1.2rem"><h3 style="margin-bottom:.7rem">⌨️ Дасгал ажил</h3><div class="chk">${EX.map(e=>{const r=m.ex?.[e.id];return `<div class="${r?.done?'dn':''}">${r?.done?'✅':r?.len?'✏️':'⬜'} ${esc(e.title)}<b>${r?.done?`${r.best.wpm} үг/мин · ${r.best.acc}% · ${r.n} удаа`:r?.len?'бичиж байна':''}</b></div>`}).join('')}</div>
-   ${m.asm?`<h3 style="margin:1.2rem 0 .7rem">📝 Үнэлгээ</h3><div class="chk"><div class="dn">Тохируулга<b>${m.asm.match}/6</b></div><div class="dn">Тест<b>${m.asm.score}/${m.asm.total}</b></div><div class="dn">Өөрийн түвшин<b>${esc(LEVELS[m.asm.level-1]?.name||'')}</b></div></div>`:''}</div></div>`;
+   ${m.asm?`<h3 style="margin:1.2rem 0 .7rem">📝 Үнэлгээ</h3><div class="chk">${m.asm.pts!=null?`<div class="dn">Нийт оноо<b>${m.asm.pts}/${m.asm.max}</b></div>`:''}<div class="dn">Тохируулга<b>${m.asm.match}/6</b></div><div class="dn">Тест<b>${m.asm.score}/${m.asm.total}</b></div><div class="dn">Өөрийн түвшин<b>${esc(LEVELS[m.asm.level-1]?.name||'')}</b></div></div>`:''}</div></div>`;
 }
 
 /* ================= багшийн самбар ================= */
@@ -909,7 +984,7 @@ function renderTeacher(){
     <div class="bulk" id="tBulk"></div>
     <div class="card scroll" style="padding:0;margin-bottom:2rem"><table class="stack"><thead><tr><th><input type="checkbox" id="tAll" aria-label="Бүгдийг сонгох"></th><th>#</th><th>Сурагч</th><th>Сургууль · Анги</th><th>Нууц тоо</th><th>Явц (хичээл · дасгал · үнэлгээ)</th><th>12·1</th><th>12·2</th><th>13</th><th>Үнэлгээ</th><th>Ахиц</th><th>Одоо</th><th></th></tr></thead><tbody id="tEx"></tbody></table></div>
     <h3 style="font-size:1.05rem;margin:0 0 .6rem">📝 Сурагчдын өөрийн үнэлгээ, тэмдэглэл</h3>
-    <div class="card scroll" style="padding:0"><table class="stack"><thead><tr><th>Нэр</th><th>Анги</th><th>Тохируулга</th><th>Тест</th><th>Түвшин</th><th>Сайн хийсэн</th><th>Хэцүү байсан</th><th>Анхаарах</th><th>Огноо</th></tr></thead><tbody id="tAs"></tbody></table></div>`;
+    <div class="card scroll" style="padding:0"><table class="stack"><thead><tr><th>Нэр</th><th>Анги</th><th>Нийт</th><th>Тохируулга</th><th>Үнэн/Худал</th><th>Тест</th><th>Товчлуур</th><th>Дараалал</th><th>Хурдны сорил</th><th>Түвшин</th><th>Сайн хийсэн</th><th>Хэцүү байсан</th><th>Анхаарах</th><th>Огноо</th></tr></thead><tbody id="tAs"></tbody></table></div>`;
     $('#tOut').onclick=()=>{S.teacher=false;S.tpass='';try{sessionStorage.removeItem('dd5-tp')}catch(x){};D.innerHTML='';renderTeacher()};
     $('#tRef').onclick=()=>{load();toast('Шинэчиллээ')};
     $('#tSchool').onchange=e=>{S.tf.school=e.target.value;S.tf.cls='';renderTeacher()};
@@ -941,14 +1016,14 @@ function renderTeacher(){
   let rank=0;
   $('#tEx').innerHTML=L.length?L.map(p=>{const pc=pctOf(p);const r=p.hidden?'':++rank;
     let tr=`<tr class="sr ${p.hidden?'hid':''}" data-sid="${esc(p.sid)}"><td><input type="checkbox" class="pick" data-sid="${esc(p.sid)}" ${S.sel.has(p.sid)?'checked':''} aria-label="Сонгох"></td><td>${p.hidden?'🚫':`<span class="rk ${r<=3&&pc>0?'m'+r:''}">${r}</span>`}</td><td><b>${esc(p.name)}</b>${p.hidden?' <span class="mut">(хасагдсан)</span>':''}</td><td>${esc(p.school)} · ${esc(p.cls)}</td><td>${S.showPin?`<span class="pinc">${esc(p.pin)}</span>`:'••••'}</td>
-     <td>${track(p)}</td>${EX.map(e=>`<td>${exCell(p,e)}</td>`).join('')}<td>${p.asm?`<span class="st dn"><b>${p.asm.score}/${p.asm.total}</b>тохир. ${p.asm.match}/6</span>`:'<span class="mut">—</span>'}</td>
+     <td>${track(p)}</td>${EX.map(e=>`<td>${exCell(p,e)}</td>`).join('')}<td>${p.asm?`<span class="st dn"><b>${p.asm.pts!=null?p.asm.pts+'/'+p.asm.max:p.asm.score+'/'+p.asm.total}</b>${p.asm.pts!=null?'нийт оноо':'тест'}</span>`:'<span class="mut">—</span>'}</td>
      <td style="white-space:nowrap"><span class="mini"><i style="width:${pc}%"></i></span><b>${pc}%</b></td><td class="now">${isLive(p)?'<i></i>':''}${nowOf(p)}</td>
      <td style="white-space:nowrap">${p.hidden?`<button class="btn out sm" data-do="unhide">Сэргээх</button>`:`<button class="btn out sm" data-do="hide">Хасах</button>`} <button class="btn red sm" data-do="del">Устгах</button></td></tr>`;
     if(S.open.has(p.sid))tr+=`<tr class="det"><td colspan="13"><b>Үйлдлийн түүх</b> <span class="mut">(анх нэвтэрсэн: ${dt(p.created||p.updated)})</span><div class="tl" style="margin-top:.4rem">${(p.log||[]).slice().reverse().map(x=>`<div><time>${hm(x.t)}</time><span>${esc(x.e)}</span></div>`).join('')||'<span class="mut">—</span>'}</div></td></tr>`;
     return tr}).join(''):'<tr><td colspan="13" class="mut" style="text-align:center;padding:2rem">Одоогоор сурагч нэвтрээгүй байна.</td></tr>';
   paintBulk();
   const AS=act.filter(p=>p.asm).sort((a,b)=>b.asm.at-a.asm.at);
-  $('#tAs').innerHTML=AS.length?AS.map(p=>`<tr><td><b>${esc(p.name)}</b></td><td>${esc(p.cls)}</td><td><b>${p.asm.match}/6</b></td><td><b>${p.asm.score}/${p.asm.total}</b></td><td>${esc(LEVELS[p.asm.level-1]?.name||'')} · ${esc(LEVELS[p.asm.level-1]?.label||'')}</td><td>${esc(p.asm.best)}</td><td>${esc(p.asm.hard)}</td><td>${esc(p.asm.next)}</td><td style="white-space:nowrap">${dt(p.asm.at)}</td></tr>`).join(''):'<tr><td colspan="9" class="mut" style="text-align:center;padding:2rem">Одоогоор үнэлгээ ирээгүй байна.</td></tr>';
+  $('#tAs').innerHTML=AS.length?AS.map(p=>`<tr><td><b>${esc(p.name)}</b></td><td>${esc(p.cls)}</td><td><b>${p.asm.pts??'—'}${p.asm.max?'/'+p.asm.max:''}</b></td><td>${p.asm.match}/6</td><td>${p.asm.tf??'—'}/${TF.length}</td><td>${p.asm.score}/${p.asm.total}</td><td>${p.asm.key??'—'}/${KT.length}</td><td>${p.asm.ord??'—'}/4</td><td style="white-space:nowrap">${p.asm.speed?p.asm.speed.wpm+' үг/мин · '+p.asm.speed.acc+'%':'—'}</td><td>${esc(LEVELS[p.asm.level-1]?.name||'')} · ${esc(LEVELS[p.asm.level-1]?.label||'')}</td><td>${esc(p.asm.best)}</td><td>${esc(p.asm.hard)}</td><td>${esc(p.asm.next)}</td><td style="white-space:nowrap">${dt(p.asm.at)}</td></tr>`).join(''):'<tr><td colspan="14" class="mut" style="text-align:center;padding:2rem">Одоогоор үнэлгээ ирээгүй байна.</td></tr>';
 }
 function paintConn(){const el=$('#tConn');if(!el||el.dataset.v===String(!!API))return;el.dataset.v=String(!!API);
   const link=u=>location.origin+location.pathname+'?api='+encodeURIComponent(u);
