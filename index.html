@@ -375,6 +375,7 @@ const HNAME={left:'Зүүн гар',right:'Баруун гар'};
 const FCOL={index:'#46a3f5',middle:'#f2585e',ring:'#2fc172',pinky:'#f7cf45'};
 const KEY={};KB.forEach(r=>r.forEach(([c,h,f])=>KEY[c]={h,f}));
 const PARTS=[
+ {id:'city',t:'Үсгийн 3D хот',ic:'🏙️'},
  {id:'topic',t:'Хичээлийн сэдэв',ic:'🎯'},
  {id:'goal',t:'Өнөөдрийн хүрэх цэг',ic:'🚀'},
  {id:'map3d',t:'Гарын үндсэн байрлал · 3D/AR',ic:'🧊'},
@@ -537,6 +538,11 @@ function renderLesson(){
   if($('#lNext'))$('#lNext').onclick=()=>{S.part++;renderLesson();scrollTo({top:0})};
 }
 const PART_R={
+ city(B){
+  B.innerHTML=`<h2>Үсгийн 3D хот 🏙️</h2><p class="mut" style="margin:.4rem 0 1rem">Хичээлээ эхлэхийн өмнө үсгээр үг бичиж, үг бүрээ 3D цамхаг болгон өөрийн хотоо бариарай! Хотоо эргүүлж, VR, AR горимоор харж болно. Дор хаяж 3 үг барьвал энэ алхам дуусна.</p>
+   <iframe id="cityF" src="city.html" title="Үсгийн 3D хот" allow="camera; fullscreen; accelerometer; gyroscope; xr-spatial-tracking" allowfullscreen style="width:100%;height:900px;border:0;border-radius:1.2rem;background:#fffaf3;display:block"></iframe>
+   <p style="margin-top:.6rem;text-align:right"><a class="btn sm out" href="city.html" target="_blank" rel="noopener">⛶ Бүтэн дэлгэцээр нээх</a></p>`;
+ },
  topic(B){
   B.innerHTML=`<span class="tag">Мэдээллийн технологи · VI анги</span><h2 style="margin-top:.7rem">Товчлуурт гарны доод эгнээний с, м, и, т, ё, ь үсгүүдийг гарын зөв байрлалаар бичиж сурах ⌨️</h2>
    <p class="mut" style="margin-top:.5rem;font-size:1.1rem">Харахгүйгээр, хурдан, алдаагүй бичих аялал эхэллээ!</p>
@@ -626,6 +632,11 @@ const PART_R={
 };
 const legendHTML=()=>`<div class="legend">${['index','middle','ring','pinky'].map(f=>`<span><i style="background:${FCOL[f]}"></i>${FNAME[f]}</span>`).join('')}</div>`;
 
+addEventListener('message',e=>{if(e.origin!==location.origin||!e.data)return;const d=e.data;
+  if(d.type==='useg3d-h'){const f=$('#cityF');if(f)f.style.height=Math.max(500,Math.min(6000,d.h+4))+'px';return}
+  if(d.type==='useg3d'&&S.me&&Array.isArray(d.words)){const n=d.words.length,old=S.me.city?.n||0;S.me.city={n,task:d.task|0,goal:d.goal|0,last:String(d.words[n-1]||'').slice(0,20)};
+    if(n>old)logEv(`3D хот: «${S.me.city.last}» цамхаг барьсан (${n} үг, даалгавар ${S.me.city.task}/${S.me.city.goal})`);
+    if(n>=3)markPart('city');else sync()}});
 /* ================= 3D товчлуурт гар ================= */
 function build3D(slot){
   const P=60,rows=[[20,22],[38,82],[68,142]];
@@ -953,7 +964,7 @@ const doneN=p=>EX.filter(e=>p.ex?.[e.id]?.done).length;
 const quality=p=>EX.reduce((s,e)=>{const b=p.ex?.[e.id]?.best;return s+(b?b.wpm*b.acc/100:0)},0);
 const ago=t=>{if(!t)return '';const m=Math.floor((Date.now()-t)/60000);return m<1?'дөнгөж сая':m<60?m+' мин өмнө':Math.floor(m/60)+' ц өмнө'};
 function whereOf(p){const w=p.cur?.where||'';
-  if(w.startsWith('lesson:')){const i=PARTS.findIndex(x=>x.id===w.slice(7));return{col:'lesson',lab:`${i+1}/${PARTS.length} · ${PARTS[i]?.ic||''} ${PARTS[i]?.t||'Хичээл'}`}}
+  if(w.startsWith('lesson:')){const i=PARTS.findIndex(x=>x.id===w.slice(7));return{col:'lesson',lab:`${i+1}/${PARTS.length} · ${PARTS[i]?.ic||''} ${PARTS[i]?.t||'Хичээл'}${w==='lesson:city'&&p.city?` (${p.city.n} үг)`:''}`}}
   const ex=w.startsWith('next:')?w.slice(5):w;const e=EX.find(x=>x.id===ex);
   if(e){const r=p.ex?.[e.id];if(w.startsWith('next:'))return{col:e.id,lab:'шилжиж байна'};
     if(r?.len&&!(r.done&&r.pos>=r.len&&r.end>=r.start))return{col:e.id,lab:`${Math.round((r.pos||0)/r.len*100)}% бичсэн`};

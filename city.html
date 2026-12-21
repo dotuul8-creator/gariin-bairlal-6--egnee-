@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Үсгийн 3D хот</title>
+<meta name="claude:search" content="Монгол кирилл гарын үндсэн байрлал, дээд эгнээ болон доод эгнээний ё с м и т ь үсгээр үг бичиж, үг бүрийг 3D цамхаг болгон хот барих 6-р ангийн бүтээлч даалгавар. Хотоо 3D-ээр эргүүлж, Cardboard маягийн VR горимоор, мөн өөрийн авсан зураг дээр AR маягаар байрлуулж харна. Бичгийн машины дадлага, тоглоом.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fffaf3,#141a2e);--ink:light-dark(#1b2240,#eef1fb);--soft:light-dark(#5a6280,#aab3d0);--card:light-dark(#ffffff,#1e2742);--line:light-dark(#e6e1d8,#2e3858);--blue:#2346a8;--home:#ff7a45;--top:#1f9e8f;--bot:#7b5cd6;--hot:#ffd23f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--blue);color:#fff;padding:18px 16px 14px}
+header div,main{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,5vw,48px);line-height:1.05;margin:0 0 6px;font-weight:800}
+header p{margin:0;opacity:.9;max-width:70ch}
+main{padding:16px}
+.play{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px}
+@media(max-width:860px){.play{grid-template-columns:minmax(0,1fr)}}
+#stage{position:relative;height:min(62vh,560px);min-height:340px;border-radius:18px;overflow:hidden;background:linear-gradient(#bfe3ff,#e9f6ff 70%);background-size:cover;background-position:center;touch-action:none}
+#stage canvas{display:block;width:100%;height:100%;cursor:grab}
+#stage.vr{position:fixed;inset:0;height:100%;border-radius:0;z-index:50;background:#000}
+.over{position:absolute;left:10px;right:10px;top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;pointer-events:none}
+.over>*{pointer-events:auto}
+.pill{background:rgba(255,255,255,.92);color:#1b2240;border-radius:99px;padding:6px 12px;font-weight:600;font-size:14px}
+.modes{position:absolute;left:10px;bottom:10px;display:flex;gap:6px;flex-wrap:wrap}
+button,.btn{font:600 16px Rubik,sans-serif;border:0;border-radius:12px;min-height:44px;padding:0 16px;cursor:pointer;background:var(--card);color:var(--ink);border:2px solid var(--line)}
+button:focus-visible,.btn:focus-within{outline:3px solid var(--hot);outline-offset:2px}
+.modes button{background:rgba(255,255,255,.92);color:#1b2240;border:0}
+.modes button[aria-pressed=true]{background:var(--blue);color:#fff}
+#vrExit{display:none;position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:2}
+#stage.vr #vrExit{display:block}
+#stage.vr .modes,#stage.vr .over,#arBar[hidden]{display:none}
+#arBar{position:absolute;right:10px;bottom:10px;display:flex;gap:6px;align-items:center;background:rgba(255,255,255,.92);color:#1b2240;padding:6px 10px;border-radius:12px;flex-wrap:wrap}
+#arBar input[type=range]{width:110px}
+.btn input{position:absolute;width:1px;height:1px;opacity:0}
+.btn{display:inline-flex;align-items:center;position:relative}
+.panel{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px}
+#word{min-height:64px;border-radius:14px;background:var(--bg);border:3px dashed var(--line);display:flex;align-items:center;justify-content:center;gap:4px;font-size:34px;font-weight:800;letter-spacing:2px;padding:6px}
+#word.on{border-color:var(--blue)}
+#word span{display:inline-grid;place-items:center;width:42px;height:48px;border-radius:8px;color:#fff;font-size:28px}
+#word .ph{font-size:16px;font-weight:400;color:var(--soft);letter-spacing:0}
+#msg{min-height:24px;font-weight:600;margin:0}
+.kb{display:flex;flex-direction:column;gap:6px}
+.row{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px}
+.row.h{padding-left:4%}
+.k{min-height:46px;padding:0;border-radius:9px;font-size:20px;font-weight:800;color:#fff;border:0;position:relative}
+.k.t{background:var(--top)}.k.h{background:var(--home)}.k.b{background:var(--bot)}.k.off{background:var(--line);color:var(--soft);cursor:not-allowed}
+.row.b{padding-left:8%}
+.tasks{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+.tasks li{border:2px solid var(--line);border-radius:99px;padding:4px 12px;font-weight:600;font-size:15px}
+.tasks li.done{background:var(--top);border-color:var(--top);color:#fff}
+.tasks li.done::before{content:"✓ "}
+.k.bump::after{content:"";position:absolute;bottom:6px;left:35%;right:35%;height:3px;border-radius:2px;background:#fff}
+.k.press{transform:translateY(2px);filter:brightness(1.25)}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.acts .go{background:var(--blue);color:#fff;border-color:var(--blue);flex:1}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:14px;color:var(--soft)}
+.legend b{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:4px}
+.bar{height:14px;border-radius:99px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--home),var(--top));width:0;transition:width .4s}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;text-align:center}
+.stats div{background:var(--bg);border-radius:12px;padding:8px 4px}
+.stats strong{display:block;font-size:28px;line-height:1.1}
+.stats small{color:var(--soft);font-size:13px}
+.ideas{font-size:14px;color:var(--soft)}
+.ideas em{font-style:normal;color:var(--ink);font-weight:600}
+h2{font-size:26px;line-height:1.1;margin:28px 0 12px}
+.task{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px}
+@media(max-width:860px){.task{grid-template-columns:minmax(0,1fr)}}
+ol.steps{margin:0;padding:0;list-style:none;counter-reset:s;display:flex;flex-direction:column;gap:10px}
+ol.steps li{counter-increment:s;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px 14px 12px 58px;position:relative}
+ol.steps li::before{content:counter(s);position:absolute;left:14px;top:12px;width:32px;height:32px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font-weight:800}
+ol.steps b{display:block}
+.stars{display:flex;flex-direction:column;gap:10px}
+.stars div{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px 14px}
+.stars .s{color:#e0a800;font-size:20px;letter-spacing:2px}
+.note{font-size:14px;color:var(--soft);margin-top:14px}
+footer{padding:24px 16px;text-align:center;color:var(--soft);font-size:14px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div>
+<h1>Үсгийн 3D хот</h1>
+<p><b>Үндсэн байрлал</b>, <b>дээд эгнээ</b> болон <b>доод эгнээний ё с м и т ь</b> үсгээр даалгаврын 10 үгийг бичиж, үг бүрээ 3D цамхаг болгон өөрийн хотыг бариарай. Дараа нь хотоо VR-аар тойрон харж, AR-аар өөрийн ширээн дээр байрлуулаарай.</p>
+</div></header>
+<main>
+<section class="play">
+  <div id="stage" aria-label="3D хот">
+    <div class="over"><span class="pill" id="pillCount">0 / 10 барилга</span><span class="pill" id="pillStar">★ 0</span></div>
+    <div class="modes" role="group" aria-label="Харах горим">
+      <button id="m3d" aria-pressed="true">3D</button>
+      <button id="mvr" aria-pressed="false">VR</button>
+      <button id="mar" aria-pressed="false">AR</button>
+    </div>
+    <div id="arBar" hidden>
+      <label class="btn" style="min-height:38px;padding:0 10px;font-size:14px">Зураг авах / сонгох<input type="file" id="arFile" accept="image/*" capture="environment"></label>
+      <label style="font-size:14px">Хэмжээ <input type="range" id="arScale" min="0.4" max="2" step="0.05" value="1"></label>
+    </div>
+    <button id="vrExit">VR-ээс гарах</button>
+  </div>
+
+  <div class="panel">
+    <div id="word" aria-live="polite"><span class="ph">Гарын товчоор эсвэл доорх товчоор бичээрэй</span></div>
+    <p id="msg" aria-live="polite"></p>
+    <div class="kb" id="kb"></div>
+    <div class="acts">
+      <button id="bDel">⌫ Арилгах</button>
+      <button id="bGo" class="go">Барих (Enter)</button>
+    </div>
+    <div class="legend"><span><b style="background:var(--home)"></b>Үндсэн байрлал</span><span><b style="background:var(--top)"></b>Дээд эгнээ</span><span><b style="background:var(--bot)"></b>Доод эгнээ (ё с м и т ь)</span><span>ө, р товч дээрх зураас = долоовор хурууны тэмдэг</span></div>
+    <div class="bar" aria-hidden="true"><i id="prog"></i></div>
+    <div class="stats">
+      <div><strong id="sHome">0</strong><small>үндсэн эгнээний үсэг</small></div>
+      <div><strong id="sTop">0</strong><small>дээд эгнээний үсэг</small></div>
+      <div><strong id="sBot">0</strong><small>доод эгнээний үсэг</small></div>
+      <div><strong id="sLong">0</strong><small>хамгийн өндөр цамхаг</small></div>
+    </div>
+    <div><b>Даалгаврын 10 үг</b> <span class="ideas">(бичихэд ногоон болно)</span></div>
+    <ul class="tasks" id="tasks"></ul>
+    <p class="ideas">Нэмэлт үгийн санаа: <em>ном, мод, сар, од, самар, тэмдэглэл, хонь, ээж, багш, гэрэл, ёс</em></p>
+    <div class="acts">
+      <button id="bUndo">Сүүлийн барилгыг буулгах</button>
+      <button id="bReset">Шинээр эхлэх</button>
+    </div>
+  </div>
+</section>
+
+<h2>Даалгавар: «Миний үсгийн хот» (20 минут)</h2>
+<div class="task">
+  <ol class="steps">
+    <li><b>Хуруугаа байранд нь тавь</b>Зүүн гар: й ы б ө, баруун гар: р о л д. Ө ба Р товч дээрх товгорыг долоовор хуруугаар мэдэр. Доод эгнээний ё с м и т ь товч руу хуруугаа доош сунгаад буцаад үндсэн байрлалдаа ир.</li>
+    <li><b>Даалгаврын 10 үгээр хотоо бар</b>ёроол, сургууль, тэмээ, салхи, морь, ширээ, тоглоом, харандаа, мөнгө, тэнгэр. Үг бүр нэг цамхаг болно, эхний үсэг нь оройд байрлана. Хүсвэл өөрөө 2 үг нэмж зохиогоорой.</li>
+    <li><b>VR-аар хотоо тойр</b>VR товч дар. Утсаа Cardboard шилэнд хийвэл хот чинь гурван хэмжээст харагдана. Чирж эргүүлээрэй.</li>
+    <li><b>AR-аар ширээндээ байрлуул</b>AR товч дараад ширээ, дэвтэр эсвэл ангийнхаа зургийг ав. Хот чинь зураг дээр гарч ирнэ. Хэмжээг тохируулаад дэлгэцийн зураг авч багшдаа илгээ.</li>
+    <li><b>Ангийн уралдаан</b>Хэний цамхаг хамгийн өндөр вэ? Хэн хоёр эгнээг хамгийн тэнцүү ашигласан бэ? Хотоо хажуугийн найздаа үзүүл.</li>
+  </ol>
+  <div class="stars">
+    <div><span class="s">★</span><br>Даалгаврын 5 үгийг алдаагүй бичсэн.</div>
+    <div><span class="s">★★</span><br>Даалгаврын 10 үгийг бүгдийг нь бичиж хотоо дуусгасан.</div>
+    <div><span class="s">★★★</span><br>10 үг дээр өөрөө 2 үг нэмж, AR зургаа илгээсэн.</div>
+    <p class="note">Багшид: компьютер, утас аль алин дээр ажиллана. Компьютерийн гар англи байрлалтай байсан ч товчны байрлалаар нь монгол үсэг гарна (Q=ф, A=й гэх мэт). Доод эгнээний я ч в ю товч саарал өнгөтэй, энэ даалгаварт ашиглахгүй. Буруу үсэг дарвал хүүхдэд сануулга гарна. Үг бүр үсгийн тоогоор од авчирна, хоёр ба түүнээс олон эгнээг хослуулсан үг +2 од.</p>
+  </div>
+</div>
+</main>
+<footer>6-р анги · Мэдээллийн технологи · Гарын үндсэн байрлал ба дээд эгнээ</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const TOP='фцужэнгшүзкъ', HOME='йыбөахролдп', BOT='ёсмить', BOTROW='ячёсмитьвю';
+const TASK=['ёроол','сургууль','тэмээ','салхи','морь','ширээ','тоглоом','харандаа','мөнгө','тэнгэр'];
+const CODES={KeyQ:'ф',KeyW:'ц',KeyE:'у',KeyR:'ж',KeyT:'э',KeyY:'н',KeyU:'г',KeyI:'ш',KeyO:'ү',KeyP:'з',BracketLeft:'к',BracketRight:'ъ',KeyA:'й',KeyS:'ы',KeyD:'б',KeyF:'ө',KeyG:'а',KeyH:'х',KeyJ:'р',KeyK:'о',KeyL:'л',Semicolon:'д',Quote:'п',KeyC:'ё',KeyV:'с',KeyB:'м',KeyN:'и',KeyM:'т',Comma:'ь'};
+const COL={h:'#ff7a45',t:'#1f9e8f',b:'#7b5cd6'};
+const rowOf=c=>HOME.includes(c)?'h':TOP.includes(c)?'t':BOT.includes(c)?'b':null;
+const $=id=>document.getElementById(id);
+const GOAL=TASK.length;
+
+let words=[], cur='', mode='3d';
+
+// keyboard
+$('kb').innerHTML=[[TOP,'t'],[HOME,'h']].map(([s,r])=>`<div class="row ${r}">`+[...s].map(c=>`<button class="k ${r}${'өр'.includes(c)?' bump':''}" data-c="${c}" aria-label="${c}">${c.toUpperCase()}</button>`).join('')+'</div>').join('')
+ +'<div class="row b">'+[...BOTROW].map(c=>BOT.includes(c)?`<button class="k b" data-c="${c}" aria-label="${c}">${c.toUpperCase()}</button>`:`<button class="k off" disabled aria-label="${c} (ашиглахгүй)">${c.toUpperCase()}</button>`).join('')+'</div>';
+$('kb').addEventListener('click',e=>{const b=e.target.closest('.k');if(b)type(b.dataset.c)});
+
+function flash(c){const b=document.querySelector(`.k[data-c="${c}"]`);if(!b)return;b.classList.add('press');setTimeout(()=>b.classList.remove('press'),140)}
+function say(t,good){$('msg').textContent=t;$('msg').style.color=good?'var(--top)':'var(--home)'}
+function type(c){
+  if(!rowOf(c)){say(`«${c}» үсэг энэ даалгаварт ороогүй. Үндсэн, дээд эгнээ болон ё с м и т ь үсгийг ашиглаарай.`);return}
+  if(cur.length>=9){say('9 хүртэл үсэгтэй үг бичнэ үү.');return}
+  cur+=c;flash(c);say('');drawWord();
+}
+function drawWord(){
+  $('word').classList.toggle('on',!!cur);
+  $('word').innerHTML=cur?[...cur].map(c=>`<span style="background:${COL[rowOf(c)]}">${c.toUpperCase()}</span>`).join(''):'<span class="ph">Гарын товчоор эсвэл доорх товчоор бичээрэй</span>';
+}
+function del(){cur=cur.slice(0,-1);drawWord()}
+function build(){
+  if(cur.length<2){say('Дор хаяж 2 үсэгтэй үг бичээрэй.');return}
+  if(words.includes(cur)){say('Энэ үг хотод чинь аль хэдийн байна.');return}
+  words.push(cur);addTower(cur,words.length-1,true);
+  const both=multi(cur), isTask=TASK.includes(cur);
+  say((isTask?`Даалгаврын үг «${cur}» баригдлаа!`:`Өөрийн үг «${cur}» нэмэгдлээ!`)+(both?' Олон эгнээ хослуулсан тул +2 од.':''),true);
+  cur='';drawWord();update();
+  if(isTask&&done()==GOAL){say('Баяр хүргэе! 10 үгээр хот чинь бэлэн боллоо. Одоо VR, AR-аар харж үзээрэй.',true);party()}
+  save();
+}
+const multi=w=>new Set([...w].map(rowOf)).size>1;
+const done=()=>TASK.filter(t=>words.includes(t)).length;
+function stars(){return words.reduce((s,w)=>s+w.length+(multi(w)?2:0),0)}
+function update(){
+  const all=words.join('');
+  $('sHome').textContent=[...all].filter(c=>rowOf(c)=='h').length;
+  $('sTop').textContent=[...all].filter(c=>rowOf(c)=='t').length;
+  $('sLong').textContent=words.reduce((m,w)=>Math.max(m,w.length),0);
+  $('sBot').textContent=[...all].filter(c=>rowOf(c)=='b').length;
+  const d=done(),extra=words.length-d;
+  $('tasks').innerHTML=TASK.map(t=>`<li class="${words.includes(t)?'done':''}">${t}</li>`).join('');
+  $('pillCount').textContent=`${d} / ${GOAL} барилга${extra?' +'+extra+' өөрийн':''}`;
+  $('pillStar').textContent='★ '+stars();
+  $('prog').style.width=d/GOAL*100+'%';
+}
+$('bDel').onclick=del;$('bGo').onclick=build;
+$('bUndo').onclick=()=>{if(!words.length)return;words.pop();rebuild();update();save();say('Сүүлийн барилгыг буулгалаа.',true)};
+let armed=0;
+$('bReset').onclick=()=>{
+  if(!armed){armed=1;$('bReset').textContent='Бүгдийг арилгах уу? Дахин дар';return}
+  armed=0;$('bReset').textContent='Шинээр эхлэх';words=[];cur='';drawWord();rebuild();update();save();say('');
+};
+$('bReset').onblur=()=>{armed=0;$('bReset').textContent='Шинээр эхлэх'};
+
+addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.target.matches('input,textarea'))return;
+  if(e.key==='Backspace'){e.preventDefault();del();return}
+  if(e.key==='Enter'&&!e.target.matches('button')){e.preventDefault();build();return}
+  if(e.key==='Escape'&&mode==='vr'){setMode('3d');return}
+  let c=e.key.length==1?e.key.toLowerCase():'';
+  if(!rowOf(c)&&CODES[e.code])c=CODES[e.code];
+  if(c&&/\p{L}/u.test(c)){e.preventDefault();type(c)}
+});
+
+// ---------- 3D ----------
+const stage=$('stage');
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;
+stage.prepend(renderer.domElement);
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(50,1,.1,200);
+const eyeL=new THREE.PerspectiveCamera(70,1,.1,200),eyeR=eyeL.clone();
+scene.add(new THREE.HemisphereLight(0xffffff,0x8aa0c8,.75));
+const sun=new THREE.DirectionalLight(0xffffff,.8);sun.position.set(8,16,10);sun.castShadow=true;
+sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-14,right:14,top:14,bottom:-14});
+scene.add(sun);
+const world=new THREE.Group();scene.add(world);
+const ground=new THREE.Mesh(new THREE.CylinderGeometry(9,9.4,.6,48),new THREE.MeshStandardMaterial({color:0x7cc46b,roughness:1}));
+ground.position.y=-.3;ground.receiveShadow=true;world.add(ground);
+const road=new THREE.Mesh(new THREE.RingGeometry(1.2,1.7,48),new THREE.MeshStandardMaterial({color:0xf2efe6,roughness:1}));
+road.rotation.x=-Math.PI/2;road.position.y=.01;road.receiveShadow=true;world.add(road);
+const town=new THREE.Group();world.add(town);
+
+const texCache={};
+function tex(c){
+  const k=c;if(texCache[k])return texCache[k];
+  const cv=document.createElement('canvas');cv.width=cv.height=128;const g=cv.getContext('2d');
+  g.fillStyle=COL[rowOf(c)];g.fillRect(0,0,128,128);
+  g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=8;g.strokeRect(6,6,116,116);
+  g.fillStyle='#fff';g.font='800 84px Rubik,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(c.toUpperCase(),64,70);
+  const t=new THREE.CanvasTexture(cv);t.anisotropy=4;
+  return texCache[k]=new THREE.MeshStandardMaterial({map:t,roughness:.6});
+}
+const box=new THREE.BoxGeometry(.92,.92,.92);
+const roofG=new THREE.ConeGeometry(.72,.8,4);
+const drops=[];
+function slot(i){const a=i*2.399+.6,r=2.4+1.3*Math.sqrt(i);return[Math.cos(a)*Math.min(r,8.2),Math.sin(a)*Math.min(r,8.2)]}
+function addTower(w,i,anim){
+  const g=new THREE.Group();const[x,z]=slot(i);g.position.set(x,0,z);
+  const n=w.length;
+  [...w].forEach((c,j)=>{
+    const m=new THREE.Mesh(box,tex(c));m.castShadow=m.receiveShadow=true;
+    const y=.46+(n-1-j)*.95;
+    m.userData.y=y;m.position.y=anim?y+8+j*1.2:y;if(anim)drops.push(m);
+    g.add(m);
+  });
+  const roof=new THREE.Mesh(roofG,new THREE.MeshStandardMaterial({color:0xffd23f,roughness:.5}));
+  roof.rotation.y=Math.PI/4;roof.castShadow=true;const ry=n*.95+.38;roof.userData.y=ry;roof.position.y=anim?ry+8+n*1.2:ry;if(anim)drops.push(roof);
+  g.add(roof);g.lookAt(0,0,0);
+  town.add(g);
+}
+function rebuild(){while(town.children.length)town.remove(town.children[0]);words.forEach((w,i)=>addTower(w,i,false))}
+
+// confetti
+const conf=[];
+function party(){
+  const cols=[0xff7a45,0x1f9e8f,0xffd23f,0x2346a8,0xffffff];
+  for(let i=0;i<120;i++){
+    const m=new THREE.Mesh(new THREE.BoxGeometry(.2,.2,.05),new THREE.MeshBasicMaterial({color:cols[i%5]}));
+    m.position.set((Math.random()-.5)*4,1,(Math.random()-.5)*4);
+    m.userData.v=new THREE.Vector3((Math.random()-.5)*.25,.3+Math.random()*.25,(Math.random()-.5)*.25);
+    m.userData.life=160;world.add(m);conf.push(m);
+  }
+}
+
+// orbit
+let yaw=.6,pitch=.5,dist=24,drag=null,auto=true,pinch=0;
+const pts=new Map();
+const cv=renderer.domElement;
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);auto=false;cv.style.cursor='grabbing'});
+cv.addEventListener('pointermove',e=>{
+  if(!pts.has(e.pointerId))return;
+  const [px,py]=pts.get(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);
+  if(pts.size==2){const [a,b]=[...pts.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)dist=Math.max(8,Math.min(40,dist*pinch/d));pinch=d;return}
+  yaw-=(e.clientX-px)*.008;pitch=Math.max(.08,Math.min(1.3,pitch+(e.clientY-py)*.006));
+});
+const up=e=>{pts.delete(e.pointerId);pinch=0;cv.style.cursor='grab'};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',e=>{e.preventDefault();dist=Math.max(8,Math.min(40,dist*(1+e.deltaY*.001)))},{passive:false});
+cv.addEventListener('dblclick',()=>auto=!auto);
+
+// modes
+let W=1,H=1;
+function size(){W=stage.clientWidth;H=stage.clientHeight;renderer.setSize(W,H,false);cam.aspect=W/H;cam.updateProjectionMatrix();eyeL.aspect=eyeR.aspect=(W/2)/H;eyeL.updateProjectionMatrix();eyeR.updateProjectionMatrix()}
+const ro=new ResizeObserver(size);ro.observe(stage);
+let arURL='';
+function setMode(m){
+  mode=m;
+  ['3d','vr','ar'].forEach(k=>$('m'+k).setAttribute('aria-pressed',k==m));
+  stage.classList.toggle('vr',m=='vr');
+  $('arBar').hidden=m!='ar';
+  ground.visible=road.visible=m!='ar';
+  stage.style.backgroundImage=m=='ar'&&arURL?`url(${arURL})`:'';
+  if(m=='ar'&&!arURL)say('AR: доорх «Зураг авах» товчоор ширээ, дэвтрийнхээ зургийг аваарай.',true);
+  if(m=='vr'){auto=true;try{stage.requestFullscreen?.().catch(()=>{})}catch(_){}}
+  else if(document.fullscreenElement){document.exitFullscreen?.().catch(()=>{})}
+  world.scale.setScalar(m=='ar'?+$('arScale').value:1);
+  size();
+}
+$('m3d').onclick=()=>setMode('3d');$('mvr').onclick=()=>setMode('vr');$('mar').onclick=()=>setMode('ar');
+$('vrExit').onclick=()=>setMode('3d');
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&mode=='vr')setMode('3d')});
+$('arFile').onchange=e=>{const f=e.target.files[0];if(!f)return;if(arURL)URL.revokeObjectURL(arURL);arURL=URL.createObjectURL(f);stage.style.backgroundImage=`url(${arURL})`;pitch=.35;say('Хотоо чирж байрлуулаад дэлгэцийн зургийг (screenshot) аваарай.',true)};
+$('arScale').oninput=e=>world.scale.setScalar(+e.target.value);
+
+const target=new THREE.Vector3(0,2,0);
+function place(c,off){
+  const x=Math.cos(yaw)*Math.cos(pitch)*dist,y=Math.sin(pitch)*dist,z=Math.sin(yaw)*Math.cos(pitch)*dist;
+  c.position.set(x,y+1,z);c.lookAt(target);
+  if(off)c.translateX(off);
+}
+function loop(){
+  requestAnimationFrame(loop);
+  if(auto)yaw+=.0025;
+  for(let i=drops.length-1;i>=0;i--){const m=drops[i];m.position.y+=(m.userData.y-m.position.y)*.12;if(Math.abs(m.position.y-m.userData.y)<.01){m.position.y=m.userData.y;drops.splice(i,1)}}
+  for(let i=conf.length-1;i>=0;i--){const m=conf[i],v=m.userData.v;m.position.add(v);v.y-=.012;m.rotation.x+=.2;m.rotation.y+=.15;if(--m.userData.life<0){world.remove(m);m.geometry.dispose();conf.splice(i,1)}}
+  if(mode=='vr'){
+    renderer.setScissorTest(true);
+    renderer.setClearColor(0xbfe3ff,1);
+    place(eyeL,-.35);renderer.setViewport(0,0,W/2,H);renderer.setScissor(0,0,W/2,H);renderer.render(scene,eyeL);
+    place(eyeR,.35);renderer.setViewport(W/2,0,W/2,H);renderer.setScissor(W/2,0,W/2,H);renderer.render(scene,eyeR);
+    renderer.setScissorTest(false);
+  }else{
+    renderer.setClearColor(0x000000,0);
+    renderer.setViewport(0,0,W,H);place(cam,0);renderer.render(scene,cam);
+  }
+}
+
+// state
+function save(){try{localStorage.setItem('useg3d-words',JSON.stringify(words))}catch(_){}try{if(parent!==window)parent.postMessage({type:'useg3d',words,task:done(),goal:GOAL},location.origin)}catch(_){}}
+function start(d){
+  let w=d&&Array.isArray(d.words)?d.words:null;
+  if(!w){try{w=JSON.parse(localStorage.getItem('useg3d-words')||'[]')}catch(_){w=[]}}
+  words=(w||[]).filter(x=>typeof x=='string'&&[...x].every(rowOf));
+  cur=d&&typeof d.cur=='string'?d.cur:'';
+  drawWord();rebuild();update();size();loop();
+}
+if(parent!==window){const ph=()=>{try{parent.postMessage({type:'useg3d-h',h:Math.ceil(document.body.getBoundingClientRect().height)},location.origin)}catch(_){}};new ResizeObserver(ph).observe(document.body);ph()}
+window.claude?.hot?.snapshot?.(()=>({words,cur}));
+const boot=d=>(document.fonts?document.fonts.load('800 84px Rubik').catch(()=>{}):Promise.resolve()).then(()=>start(d));
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
