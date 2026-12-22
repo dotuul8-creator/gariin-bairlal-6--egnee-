@@ -264,6 +264,11 @@ legend{font-weight:800;margin-bottom:.5rem}
 .clb .lv{color:var(--ok)}
 .chead{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;padding:1rem 1.2rem;margin-bottom:1rem;background:linear-gradient(135deg,var(--pri),var(--pri2));color:#fff;border-radius:1.3rem}
 .chead h2{font-size:1.5rem;margin-right:auto}
+.clw{position:relative}.clw .clb{width:100%}
+.xc{position:absolute;top:-7px;right:-7px;width:1.5rem;height:1.5rem;border-radius:50%;border:0;background:var(--bad);color:#fff;font-weight:900;cursor:pointer;font-size:.75rem;line-height:1;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.xb{border:0;background:#ffe5e8;border-radius:.6rem;cursor:pointer;padding:.2rem .45rem;margin-left:.4rem}
+.clb.add{border-style:dashed;color:var(--pri)}.clb.arch,.sch.arch{border-style:dashed;opacity:.75}
+.sch.add{border:2px dashed var(--pri);display:flex;flex-direction:column;gap:.4rem}
 /* me */
 .mehead{display:flex;flex-wrap:wrap;gap:1.5rem;align-items:center;padding:1.5rem}
 .bigring{--p:0;width:9rem;height:9rem;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--ok) calc(var(--p)*1%),var(--sec) 0);flex:none}
@@ -384,6 +389,7 @@ const KB=[
 const TODAY=['с','м','и','т','ё','ь'];
 const SCHOOLS=['1-р сургууль','8-р сургууль','11-р сургууль','Шинэ хөгжил сургууль'];
 const CLASSES=['6а','6б','6в','6г','6д','6е'];
+const DEF_CFG={schools:SCHOOLS.map(n=>({n,c:[...CLASSES]}))};
 // Гэрийн даалгаврын холбоос (QR код эндээс автоматаар үүснэ). Солих бол энд өөрчилнө.
 const HW={pc:'https://blesson.mn/Computer/',phone:'city.html'};
 const HOME={left:{pinky:'й',ring:'ы',middle:'б',index:'ө'},right:{index:'р',middle:'о',ring:'л',pinky:'д'}};
@@ -453,6 +459,8 @@ function localApi(action,b){
   if(action==='list')return hash('t:'+b.pass)===TPH?{status:'ok',students:Object.values(all)}:{status:'bad'};
   if(action==='login'){const s=all[b.student.sid];if(s){return s.pin===b.student.pin?{status:'ok',student:s}:{status:'badpin'}}all[b.student.sid]=b.student;put();return{status:'ok',student:b.student,created:true}}
   if(action==='save'){const s=all[b.student.sid];if(!s)return{status:'gone'};if(s.pin!==b.student.pin)return{status:'badpin'};b.student.hidden=!!s.hidden;all[b.student.sid]=b.student;put();return{status:'ok'}}
+  if(action==='getcfg')return{status:'ok',cfg:LS.get('dd5-cfg-srv',null)};
+  if(action==='setcfg'){if(hash('t:'+b.pass)!==TPH)return{status:'bad'};LS.set('dd5-cfg-srv',b.cfg);return{status:'ok'}}
   if(action==='hide'||action==='delete'){if(hash('t:'+b.pass)!==TPH)return{status:'bad'};(b.sids||[]).forEach(id=>{if(!all[id])return;if(action==='delete')delete all[id];else all[id].hidden=!!b.hidden});put();return{status:'ok'}}
   return{status:'error'};
 }
@@ -461,7 +469,7 @@ async function call(action,body){
   if(!API)return JSON.parse(JSON.stringify(localApi(action,body)));
   const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});return r.json();
 }
-const S={me:LS.get('dd5-me',null),all:{},view:'home',part:0,ex:'12a',tf:{school:'',cls:''},open:new Set(),sel:new Set(),showPin:true,showHidden:false,tpass:'',teacher:false};
+const S={cfg:LS.get('dd5-cfg',DEF_CFG),edit:false,me:LS.get('dd5-me',null),all:{},view:'home',part:0,ex:'12a',tf:{school:'',cls:''},open:new Set(),sel:new Set(),showPin:true,showHidden:false,tpass:'',teacher:false};
 try{S.tpass=sessionStorage.getItem('dd5-tp')||'';S.teacher=!!S.tpass;const tf=JSON.parse(sessionStorage.getItem('dd5-tf')||'null');if(tf)S.tf=tf}catch(e){}
 let inflight=false,dirty=false;
 function pctOf(p){const l=Object.keys(p.lesson||{}).filter(k=>PARTS.some(x=>x.id===k)).length;const e=EX.filter(x=>p.ex?.[x.id]?.done).length;return Math.round((l+e*2+(p.asm?2:0))/(PARTS.length+EX.length*2+2)*100)}
@@ -481,14 +489,16 @@ function paintMe(){const on=!!S.me;$('#meChip').hidden=!on;if(!on)return;const p
 /* ================= нэвтрэх (сургууль, анги, нэр, нууц тоо) ================= */
 function loginHTML(){
   return `<form class="card login" id="loginF"><h2 style="font-size:1.4rem">👋 Хичээлд нэвтрэх</h2><p class="mut" style="margin:.35rem 0 1rem">Анх удаа нэвтэрч байгаа бол 4 оронтой <b>нууц тоо</b> зохиож бичээрэй. Дараа нь тэр тоогоороо нэвтэрнэ.</p><div class="g">
-   <label class="f full">Сургууль<select class="in" name="school" required><option value="">— Сургуулиа сонгоно уу —</option>${SCHOOLS.map(x=>`<option>${x}</option>`).join('')}</select></label>
-   <label class="f">Анги бүлэг<select class="in" name="cls" required><option value="">— Анги —</option>${CLASSES.map(x=>`<option>${x}</option>`).join('')}</select></label>
+   <label class="f full">Сургууль<select class="in" name="school" required><option value="">— Сургуулиа сонгоно уу —</option>${S.cfg.schools.map(x=>`<option>${esc(x.n)}</option>`).join('')}</select></label>
+   <label class="f">Анги бүлэг<select class="in" name="cls" required><option value="">— Эхлээд сургуулиа сонго —</option></select></label>
    <label class="f">Нэр<input class="in" name="name" required maxlength="80" placeholder="Таны нэр" autocomplete="off"></label>
    <label class="f full">Нууц тоо (4 орон)<input class="in pin" name="pin" required inputmode="numeric" pattern="\\d{4}" maxlength="4" placeholder="••••" autocomplete="off"></label>
    </div><p class="err"></p><button class="btn lg" style="width:100%;justify-content:center">Нэвтрэх →</button>
    <p style="margin-top:.7rem;text-align:center;font-weight:800;font-size:.85rem;color:${API?'var(--ok)':'var(--bad)'}">${API?'🟢 Багшийн самбартай холбогдсон':'🔴 Багшийн самбартай холбогдоогүй — багшийн өгсөн холбоосоор орно уу'}</p>
    <p class="mut" style="margin-top:.8rem;font-size:.85rem;text-align:center">Нууц тоогоо мартсан бол багшаасаа асуугаарай. Багш бол <a href="#teacher">энд дарна уу</a>.</p></form>`;
 }
+document.addEventListener('change',e=>{if(!e.target.matches('#loginF [name=school]'))return;const sc=S.cfg.schools.find(x=>x.n===e.target.value);const c=e.target.form.cls;
+  c.innerHTML=sc?`<option value="">— Анги —</option>`+sc.c.map(x=>`<option>${esc(x)}</option>`).join(''):'<option value="">— Эхлээд сургуулиа сонго —</option>'});
 document.addEventListener('submit',async e=>{const f=e.target.closest('#loginF');if(!f)return;e.preventDefault();
   const school=tidy(f.school.value),cls=tidy(f.cls.value),name=tidy(f.name.value),pin=f.pin.value.trim();const er=f.querySelector('.err');
   if(!school||!cls||!name){er.textContent='Сургууль, ангиа сонгож, нэрээ бичнэ үү';return}
@@ -1012,7 +1022,7 @@ function renderTeacher(){
   const D=$('#tDash');
   if(!D.firstChild){D.innerHTML=`<div style="display:flex;flex-wrap:wrap;gap:.5rem;align-items:center"><h1 style="font-size:1.9rem;margin-right:auto">📊 Багшийн самбар</h1><button class="btn out sm" id="tRef">↻ Шинэчлэх</button><button class="btn out sm" id="tOut">Гарах</button></div>
     <div id="tConn"></div><p class="mut" id="tNote" style="margin:.6rem 0 0"></p>
-    <h3 style="font-size:1.05rem;margin:1rem 0 0">🏫 Сургууль, ангиа сонгоно уу</h3><div class="cpick" id="tPick"></div>
+    <div style="display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin:1rem 0 0"><h3 style="font-size:1.05rem;margin-right:auto">🏫 Сургууль, ангиа сонгоно уу</h3><button class="btn sm out" id="tEdit"></button></div><div class="cpick" id="tPick"></div>
     <div id="tCls"><div class="chead"><h2 id="tTitle"></h2><label style="font-weight:800;display:flex;gap:.4rem;align-items:center"><input type="checkbox" id="tPin" checked> Нууц тоо</label><label style="font-weight:800;display:flex;gap:.4rem;align-items:center"><input type="checkbox" id="tHid"> Хасагдсан</label><button class="btn sm yel" id="tBack">← Бүх анги</button></div>
     <div class="kp" id="tKp"></div>
     <h3 style="font-size:1.05rem;margin:0 0 .6rem">🟢 Одоо хэн хаана явж байна</h3><div class="board" id="tBoard"></div>
@@ -1023,7 +1033,8 @@ function renderTeacher(){
     <div class="card scroll" style="padding:0"><table class="stack"><thead><tr><th>Нэр</th><th>Анги</th><th>Нийт</th><th>Тохируулга</th><th>Үнэн/Худал</th><th>Хурдны сорил</th><th>Түвшин</th><th>Сайн хийсэн</th><th>Хэцүү байсан</th><th>Анхаарах</th><th>Огноо</th></tr></thead><tbody id="tAs"></tbody></table></div></div>`;
     $('#tOut').onclick=()=>{S.teacher=false;S.tpass='';try{sessionStorage.removeItem('dd5-tp')}catch(x){};D.innerHTML='';renderTeacher()};
     $('#tRef').onclick=()=>{load();toast('Шинэчиллээ')};
-    $('#tPick').onclick=e=>{const b=e.target.closest('[data-sc]');if(!b)return;pickClass(b.dataset.sc,b.dataset.cl)};
+    $('#tEdit').onclick=()=>{S.edit=!S.edit;renderTeacher()};
+    $('#tPick').onclick=e=>{if(pickEdit(e))return;if(S.edit&&e.target.closest('.add'))return;const b=e.target.closest('[data-sc]');if(!b)return;pickClass(b.dataset.sc,b.dataset.cl)};
     $('#tBack').onclick=()=>pickClass('','');
     $('#tPin').onchange=e=>{S.showPin=e.target.checked;renderTeacher()};
     $('#tHid').onchange=e=>{S.showHidden=e.target.checked;renderTeacher()};
@@ -1034,7 +1045,7 @@ function renderTeacher(){
   paintPick(all);
   $('#tCls').hidden=!(S.tf.school&&S.tf.cls);
   if($('#tCls').hidden){paintConn();$('#tNote').textContent=(API?'Ангийн товч дээр дарахад тухайн ангийн самбар шинээр нээгдэнэ. Хуудас 5 секунд тутам шинэчлэгдэнэ.':'Google Sheet холбогдоогүй тул зөвхөн энэ компьютер дээр нэвтэрсэн сурагч харагдаж байна.');return}
-  const sName=(all.find(p=>norm(p.school)===S.tf.school)?.school)||SCHOOLS.find(x=>norm(x)===S.tf.school)||S.tf.school;
+  const sName=(all.find(p=>norm(p.school)===S.tf.school)?.school)||S.cfg.schools.find(x=>norm(x.n)===S.tf.school)?.n||S.tf.school;
   const cName=(all.find(p=>norm(p.cls)===S.tf.cls)?.cls)||S.tf.cls;
   $('#tTitle').textContent=`🏫 ${sName} · ${cName} анги`;
   const inF=all.filter(p=>norm(p.school)===S.tf.school&&norm(p.cls)===S.tf.cls);
@@ -1064,13 +1075,39 @@ function renderTeacher(){
 function pickClass(sc,cl){S.tf={school:sc,cls:cl};S.sel.clear();S.open.clear();S.showHidden=false;try{sessionStorage.setItem('dd5-tf',JSON.stringify(S.tf))}catch(e){}
   const h=$('#tHid');if(h)h.checked=false;renderTeacher();if(sc)load();const t=$(sc?'#tCls':'#tPick');t&&t.scrollIntoView({behavior:'smooth',block:'start'})}
 function paintPick(all){
-  const act=all.filter(p=>!p.hidden);const g=new Map();
-  SCHOOLS.forEach(x=>g.set(norm(x),{name:x,cls:new Map(CLASSES.map(c=>[norm(c),c]))}));
-  act.forEach(p=>{const k=norm(p.school);if(!g.has(k))g.set(k,{name:p.school,cls:new Map()});g.get(k).cls.set(norm(p.cls),p.cls)});
+  const act=all.filter(p=>!p.hidden);const g=new Map();const E=S.edit;
+  S.cfg.schools.forEach(x=>g.set(norm(x.n),{name:x.n,cfg:true,cls:new Map(x.c.map(c=>[norm(c),{n:c,cfg:true}]))}));
+  act.forEach(p=>{const k=norm(p.school);if(!g.has(k))g.set(k,{name:p.school,cfg:false,cls:new Map()});const cl=g.get(k).cls;if(!cl.has(norm(p.cls)))cl.set(norm(p.cls),{n:p.cls,cfg:false})});
   $('#tPick').innerHTML=[...g.entries()].map(([sk,v])=>{const sp=act.filter(p=>norm(p.school)===sk);
-    return `<div class="card sch"><h3>${esc(v.name)}<span>${sp.length} сурагч</span></h3><div class="cls">${[...v.cls.entries()].sort((a,b)=>a[1].localeCompare(b[1],'mn')).map(([ck,cv])=>{const L=sp.filter(p=>norm(p.cls)===ck);const live=L.filter(isLive).length;
-      return `<button class="clb ${L.length?'has':''} ${S.tf.school===sk&&S.tf.cls===ck?'on':''}" data-sc="${esc(sk)}" data-cl="${esc(ck)}">${esc(cv)}<small>${L.length} сурагч${live?` · <span class="lv">${live}🟢</span>`:''}</small></button>`}).join('')}</div></div>`}).join('');
+    return `<div class="card sch ${v.cfg?'':'arch'}"><h3>${esc(v.name)}${v.cfg?'':' <small class="mut">(жагсаалтад байхгүй)</small>'}<span>${sp.length} сурагч</span>${E&&v.cfg?`<button class="xb" data-dels="${esc(v.name)}" title="Сургууль устгах">🗑</button>`:''}</h3><div class="cls">${[...v.cls.entries()].sort((a,b)=>a[1].n.localeCompare(b[1].n,'mn')).map(([ck,c])=>{const L=sp.filter(p=>norm(p.cls)===ck);const live=L.filter(isLive).length;
+      return `<div class="clw"><button class="clb ${L.length?'has':''} ${c.cfg?'':'arch'} ${S.tf.school===sk&&S.tf.cls===ck?'on':''}" data-sc="${esc(sk)}" data-cl="${esc(ck)}" ${c.cfg?'':'title="Бүртгэлийн жагсаалтаас хасагдсан анги"'}>${esc(c.n)}<small>${L.length} сурагч${live?` · <span class="lv">${live}🟢</span>`:''}</small></button>${E&&c.cfg&&v.cfg?`<button class="xc" data-delc="${esc(c.n)}" data-of="${esc(v.name)}" title="Анги устгах">✕</button>`:''}</div>`}).join('')}
+      ${E&&v.cfg?`<button class="clb add" data-addc="${esc(v.name)}">＋<small>Анги нэмэх</small></button>`:''}</div></div>`}).join('')
+    +(E?`<div class="card sch add"><h3>＋ Сургууль нэмэх</h3><input class="in" id="newS" maxlength="60" placeholder="Сургуулийн нэр"><input class="in" id="newSC" maxlength="80" placeholder="Ангиуд (таслалаар): 6а, 6б, 6в" value="6а, 6б, 6в, 6г, 6д, 6е"><button class="btn sm" id="addS" style="margin-top:.6rem">Нэмэх</button></div>`:'');
+  $('#tEdit').textContent=E?'✓ Засварлаж дууслаа':'✏️ Сургууль, анги засах';$('#tEdit').className='btn sm '+(E?'okb':'out');
+  if($('#addS'))$('#addS').onclick=()=>{const n=tidy($('#newS').value);const cl=[...new Set($('#newSC').value.split(/[,،;]/).map(tidy).filter(Boolean))].slice(0,20);
+    if(!n){toast('Сургуулийн нэрээ бичнэ үү');return}if(S.cfg.schools.some(x=>norm(x.n)===norm(n))){toast('Ийм сургууль бүртгэлтэй байна');return}
+    if(cl.some(c=>c.length>12)){toast('Ангийн нэр 12 тэмдэгтээс богино байна');return}
+    saveCfg({schools:[...S.cfg.schools,{n,c:cl}]},`«${n}» нэмэгдлээ`)};
 }
+async function saveCfg(cfg,msg){
+  try{const r=await call('setcfg',{pass:S.tpass,cfg});if(r.status!=='ok'){toast(r.status==='bad'?'Багшийн эрх шаардлагатай':'Хадгалж чадсангүй. Google Sheet-ийн Code.gs-ийг шинэ хувилбараар Deploy хийсэн эсэхийг шалгана уу.');return}}
+  catch(e){toast('Холбогдож чадсангүй');return}
+  S.cfg=cfg;LS.set('dd5-cfg',cfg);renderTeacher();toast(msg)}
+async function loadCfg(){try{const r=await call('getcfg',{});if(r.status==='ok'&&r.cfg&&Array.isArray(r.cfg.schools)){S.cfg=r.cfg;LS.set('dd5-cfg',r.cfg);
+  if(!S.me&&(S.view==='home'||$('#loginF'))&&!document.activeElement?.closest?.('#loginF'))route();if(S.view==='teacher')renderTeacher()}}catch(e){}}
+function pickEdit(e){
+  const ds=e.target.closest('[data-dels]'),dc=e.target.closest('[data-delc]'),ac=e.target.closest('[data-addc]');
+  if(!ds&&!dc&&!ac)return false;e.stopPropagation();
+  const all=Object.values(S.all);
+  if(ac){const sn=ac.dataset.addc;modal(`<h2 style="font-size:1.2rem">＋ «${esc(sn)}»-д анги нэмэх</h2><input class="in" id="newC" maxlength="12" placeholder="Жишээ нь: 6ж" style="margin:1rem 0"><div style="display:flex;gap:.5rem;justify-content:center"><button class="btn" data-a="y">Нэмэх</button><button class="btn out" data-a="n">Болих</button></div>`,a=>{
+      const v=tidy(S._newC||'');S._newC='';if(a!=='y'||!v)return;const sc=S.cfg.schools.find(x=>x.n===sn);if(sc.c.some(c=>norm(c)===norm(v))){toast('Ийм анги байна');return}
+      saveCfg({schools:S.cfg.schools.map(x=>x.n===sn?{n:x.n,c:[...x.c,v]}:x)},`${v} анги нэмэгдлээ`)});
+    const i=$('#newC');i.focus();i.oninput=()=>S._newC=i.value;i.onkeydown=ev=>{if(ev.key==='Enter')$('#ovc [data-a="y"]').click()};return true}
+  const sn=ds?ds.dataset.dels:dc.dataset.of,cn=dc?.dataset.delc;
+  const n=all.filter(p=>norm(p.school)===norm(sn)&&(!cn||norm(p.cls)===norm(cn))).length;
+  modal(`<h2 style="font-size:1.2rem">🗑 ${cn?`«${esc(sn)}»-ийн ${esc(cn)} ангийг`:`«${esc(sn)}» сургуулийг`} устгах уу?</h2><p style="margin:.75rem 0 1rem">Сурагчийн бүртгэлийн жагсаалтаас хасагдана.${n?` <b>${n} сурагч</b> бүртгэлтэй байна. Тэдний мэдээлэл <b>устахгүй</b>, самбарт «жагсаалтад байхгүй» гэж тусдаа харагдана.`:''}</p><div style="display:flex;gap:.5rem;justify-content:center"><button class="btn red" data-a="y">Устгах</button><button class="btn out" data-a="n">Болих</button></div>`,a=>{
+    if(a!=='y')return;saveCfg({schools:cn?S.cfg.schools.map(x=>x.n===sn?{n:x.n,c:x.c.filter(c=>c!==cn)}:x):S.cfg.schools.filter(x=>x.n!==sn)},'Устгагдлаа')});
+  return true}
 function paintConn(){const el=$('#tConn');if(!el||el.dataset.v===String(!!API))return;el.dataset.v=String(!!API);
   const link=u=>location.origin+location.pathname+'?api='+encodeURIComponent(u);
   if(!API){el.innerHTML=`<div class="card" style="padding:1.2rem;margin-bottom:1rem;border:2px solid #ffc84a;background:#fffaf0"><h3 style="font-size:1.1rem">⚠️ Өөр компьютерийн сурагчид харагдахгүй байна</h3><p style="margin:.4rem 0 .8rem">Сурагч бүрийн мэдээлэл нэг газар цуглахын тулд Google Sheet холбох хэрэгтэй. Google Apps Script-ийн <b>Web app</b> холбоосыг (…/exec гэж төгссөн) энд хуулж тавиад «Холбох» дарна.</p><div style="display:flex;gap:.5rem;flex-wrap:wrap"><input class="in" id="cUrl" style="flex:1;min-width:240px;margin:0" placeholder="https://script.google.com/macros/s/…/exec"><button class="btn" id="cGo">Холбох</button></div><p class="err" id="cErr"></p></div>`;
@@ -1099,7 +1136,7 @@ function tClick(e){
 }
 addEventListener('keydown',e=>{if(e.key==='Escape'){$('#ov').classList.remove('on');closeAR()}});
 
-paintMe();route();
+paintMe();route();loadCfg();
 if(S.me)sync();
 if(S.teacher)load();
 }
